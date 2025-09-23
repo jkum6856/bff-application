@@ -25,16 +25,20 @@ class HttpService {
 
     // Response interceptor
     const responseInterceptor = (response) => {
-      console.log(`Response from ${response.config.baseURL}${response.config.url}: ${response.status}`)
+      console.log(`✅ Response from ${response.config.baseURL}${response.config.url}: ${response.status}`)
+      console.log('📊 Response Data:', JSON.stringify(response.data, null, 2))
       return response
     }
 
     // Error interceptor
     const errorInterceptor = (error) => {
       if (error.response) {
-        console.error(`Error response from ${error.config.baseURL}${error.config.url}: ${error.response.status}`)
+        console.error(`❌ Error response from ${error.config.baseURL}${error.config.url}: ${error.response.status}`)
+        console.error('💥 Error Data:', JSON.stringify(error.response.data, null, 2))
       } else if (error.request) {
-        console.error(`No response from ${error.config.baseURL}${error.config.url}`)
+        console.error(`🚫 No response from ${error.config.baseURL}${error.config.url}`)
+      } else {
+        console.error('⚠️ Request Error:', error.message)
       }
       return Promise.reject(error)
     }
@@ -55,20 +59,163 @@ class HttpService {
 
   // Product service methods
   async getProducts(params = {}) {
-    return this.get(this.productServiceClient, '/products', params)
+    console.log('🔄 Getting products with params:', params)
+    // Map BFF query parameters to Product Service parameters
+    const serviceParams = this.mapProductQueryParams(params)
+    console.log('🔄 Mapped service params:', serviceParams)
+    const response = await this.get(this.productServiceClient, '/api/v1/products', serviceParams)
+    
+    // Handle paginated response from Spring Boot
+    if (response.content) {
+      console.log('📄 Paginated response detected, extracting content')
+      const result = {
+        products: response.content,
+        totalCount: response.totalElements,
+        totalPages: response.totalPages
+      }
+      console.log('🔄 Processed products result:', JSON.stringify(result, null, 2))
+      return result
+    }
+    
+    // Fallback for non-paginated response
+    console.log('📄 Non-paginated response, returning as-is')
+    return Array.isArray(response) ? response : []
   }
 
   async getProductById(id) {
-    return this.get(this.productServiceClient, `/products/${id}`)
+    console.log(`🔄 Getting product by ID: ${id}`)
+    return this.get(this.productServiceClient, `/api/v1/products/${id}`)
   }
 
-  // Category service methods (now using product service)
+  async getProductsByCategory(categoryId, params = {}) {
+    console.log(`🔄 Getting products for category ${categoryId} with params:`, params)
+    const serviceParams = { ...params }
+    const response = await this.get(this.productServiceClient, `/api/v1/categories/${categoryId}/products`, serviceParams)
+    
+    // Handle the expected response format from integration guide
+    if (response.products && response.totalCount !== undefined) {
+      console.log('📄 Category products response format detected')
+      return response
+    }
+    
+    // Handle paginated response format if returned
+    if (response.content) {
+      console.log('📄 Paginated category products response detected')
+      const result = {
+        products: response.content,
+        totalCount: response.totalElements
+      }
+      console.log('🔄 Processed category products result:', JSON.stringify(result, null, 2))
+      return result
+    }
+    
+    // Fallback for simple array response
+    console.log('📄 Simple array response for category products')
+    const result = {
+      products: Array.isArray(response) ? response : [],
+      totalCount: Array.isArray(response) ? response.length : 0
+    }
+    console.log('🔄 Fallback category products result:', JSON.stringify(result, null, 2))
+    return result
+  }
+
+  async searchProductsByCategory(categoryId, searchQuery, params = {}) {
+    console.log(`🔄 Searching all products with query: "${searchQuery}" then filtering by category ${categoryId}`)
+    
+    // Search all products first, without category filter
+    const searchParams = {
+      q: searchQuery          // Search query only
+    }
+    
+    // Remove limit from backend call since we need to filter first
+    const clientLimit = params.limit
+    
+    console.log('🔄 Search params for products endpoint (no category filter):', searchParams)
+    const response = await this.get(this.productServiceClient, `/api/v1/products`, searchParams)
+    
+    // Handle paginated response from Spring Boot
+    let allProducts = []
+    let totalSearchResults = 0
+    
+    if (response.content) {
+      console.log('📄 Paginated search response detected')
+      allProducts = response.content
+      totalSearchResults = response.totalElements
+    } else if (Array.isArray(response)) {
+      console.log('📄 Array search response detected')
+      allProducts = response
+      totalSearchResults = response.length
+    } else {
+      console.log('⚠️ Unexpected search response format')
+      allProducts = []
+      totalSearchResults = 0
+    }
+    
+    console.log(`📦 Found ${allProducts.length} total products in search, filtering by categoryId: ${categoryId}`)
+    
+    // Filter products by categoryId in BFF
+    const categoryFilteredProducts = allProducts.filter(product => {
+      // Handle both string and numeric category IDs
+      return product.categoryId == categoryId
+    })
+    
+    console.log(`🔍 After category filtering: ${categoryFilteredProducts.length} products match categoryId ${categoryId}`)
+    
+    // Apply client-side limit if specified
+    let finalProducts = categoryFilteredProducts
+    if (clientLimit && clientLimit > 0) {
+      finalProducts = categoryFilteredProducts.slice(0, clientLimit)
+      console.log(`✂️ Applied limit ${clientLimit}: showing ${finalProducts.length} products`)
+    }
+    
+    const result = {
+      products: finalProducts,
+      totalCount: categoryFilteredProducts.length // Total matching in category, not limited
+    }
+    
+    console.log('🔄 Final category search result:', {
+      totalSearchResults,
+      categoryMatches: categoryFilteredProducts.length,
+      returnedProducts: finalProducts.length,
+      totalCount: result.totalCount
+    })
+    
+    return result
+  }
+
+  // Category service methods
   async getCategories(params = {}) {
-    return this.get(this.productServiceClient, '/categories', params)
+    console.log('🔄 Getting categories with params:', params)
+    const response = await this.get(this.productServiceClient, '/api/v1/categories', params)
+    const result = Array.isArray(response) ? response : response.content || []
+    console.log('🔄 Processed categories result:', JSON.stringify(result, null, 2))
+    return result
   }
 
   async getCategoryById(id) {
-    return this.get(this.productServiceClient, `/categories/${id}`)
+    console.log(`🔄 Getting category by ID: ${id}`)
+    return this.get(this.productServiceClient, `/api/v1/categories/${id}`)
+  }
+
+  /**
+   * Map BFF query parameters to Product Service expected parameters
+   */
+  mapProductQueryParams(params) {
+    const mapped = {}
+    
+    // Map parameter names
+    if (params.category) mapped.categoryId = params.category
+    if (params.search) mapped.q = params.search
+    if (params.q) mapped.q = params.q // Direct mapping for search queries
+    if (params.minPrice) mapped.minPrice = params.minPrice
+    if (params.maxPrice) mapped.maxPrice = params.maxPrice
+    if (params.sortBy) mapped.sortBy = params.sortBy
+    if (params.sortOrder) mapped.sortOrder = params.sortOrder
+    if (params.page) mapped.page = params.page
+    if (params.limit) mapped.size = params.limit // Spring Boot uses 'size' for page size
+    if (params.size) mapped.size = params.size // Direct mapping for Spring Boot size parameter
+    
+    return mapped
   }
 
   // Cart service methods (using product service)
@@ -99,35 +246,6 @@ class HttpService {
       const response = await this.productServiceClient.delete(`/carts/items/${itemId}`, {
         data: { userId }
       })
-      return response.data
-    } catch (error) {
-      throw error
-    }
-  }
-
-  async clearCartByUserId(userId) {
-    try {
-      const response = await this.productServiceClient.delete(`/carts/user/${userId}`)
-      return response.data
-    } catch (error) {
-      throw error
-    }
-  }
-
-  async removeCartItem(itemId, userId) {
-    try {
-      const response = await this.productServiceClient.delete(`/carts/items/${itemId}`, {
-        data: { userId }
-      })
-      return response.data
-    } catch (error) {
-      throw error
-    }
-  }
-
-  async clearCartByUserId(userId) {
-    try {
-      const response = await this.productServiceClient.delete(`/carts/user/${userId}`)
       return response.data
     } catch (error) {
       throw error

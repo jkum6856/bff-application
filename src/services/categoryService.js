@@ -7,16 +7,25 @@ class CategoryService {
    */
   async getCategories(filters = {}, userRole = null) {
     try {
+      console.log('🔄 CategoryService: Getting categories with filters:', filters, 'userRole:', userRole)
       const categories = await httpService.getCategories(filters)
       
       if (!categories || !Array.isArray(categories)) {
+        console.log('⚠️ CategoryService: No categories found or not array format')
         return []
       }
 
+      console.log('📦 CategoryService: Raw categories count:', categories.length)
+      console.log('🔄 CategoryService: Sample raw category:', JSON.stringify(categories[0], null, 2))
+
       // Apply role-based filtering
-      return this.applyRoleBasedFiltering(categories, userRole)
+      const filtered = this.applyRoleBasedFiltering(categories, userRole)
+      console.log('✅ CategoryService: Filtered categories count:', filtered.length)
+      console.log('🔄 CategoryService: Sample filtered category:', JSON.stringify(filtered[0], null, 2))
+      
+      return filtered
     } catch (error) {
-      console.error('Error fetching categories:', error.message)
+      console.error('❌ CategoryService: Error fetching categories:', error.message)
       throw error
     }
   }
@@ -65,12 +74,13 @@ class CategoryService {
    * Filter categories for CUSTOMER role
    * - Only active categories
    * - Basic information only
+   * - Transform to frontend expected format
    */
   filterForCustomer(categories) {
     return categories
-      .filter(category => category.status === 'active')
+      .filter(category => category.status === 'active' || !category.status) // Handle missing status
       .map(category => ({
-        id: category.id,
+        id: category.id.toString(), // Ensure string ID for frontend
         name: category.name,
         description: category.description,
         imageUrl: category.imageUrl
@@ -84,9 +94,9 @@ class CategoryService {
    */
   filterForSupplier(categories) {
     return categories
-      .filter(category => category.status === 'active') // Critical
+      .filter(category => category.status === 'active' || !category.status) // Handle missing status
       .map(category => ({
-        id: category.id,
+        id: category.id.toString(),
         name: category.name,
         description: category.description,
         imageUrl: category.imageUrl,
@@ -101,7 +111,10 @@ class CategoryService {
    * - Full category details including admin fields
    */
   filterForSteward(categories) {
-    return categories // Return all fields for stewards
+    return categories.map(category => ({
+      ...category,
+      id: category.id.toString() // Ensure string ID consistency
+    }))
   }
 }
 

@@ -14,9 +14,47 @@ router.get('/', optionalAuth, validateQuery(schemas.productQuery), async (req, r
     const products = await productService.getProducts(req.query, req.userRole)
     
     res.json({
-      success: true,
       data: products,
-      count: products.length
+      status: 'success'
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+/**
+ * GET /products/search
+ * Search products across all categories
+ */
+router.get('/search', optionalAuth, validateQuery(schemas.productSearchQuery), async (req, res, next) => {
+  try {
+    const searchQuery = req.query.q
+    const limit = req.query.limit ? parseInt(req.query.limit) : null
+    
+    if (!searchQuery) {
+      return res.status(400).json({
+        status: 'error',
+        error: {
+          message: 'Search query parameter "q" is required',
+          code: 'MISSING_SEARCH_QUERY'
+        }
+      })
+    }
+    
+    const result = await productService.searchProducts(
+      searchQuery, 
+      { limit }, 
+      req.userRole
+    )
+    
+    res.json({
+      data: result.products,
+      status: 'success',
+      meta: {
+        searchQuery: searchQuery,
+        totalResults: result.totalCount,
+        displayedCount: result.products.length
+      }
     })
   } catch (error) {
     next(error)
@@ -29,31 +67,23 @@ router.get('/', optionalAuth, validateQuery(schemas.productQuery), async (req, r
  */
 router.get('/:id', optionalAuth, async (req, res, next) => {
   try {
-    const productId = parseInt(req.params.id)
+    const productId = req.params.id
     
-    if (isNaN(productId)) {
-      return res.status(400).json({
-        success: false,
-        error: {
-          message: 'Product ID must be a valid number'
-        }
-      })
-    }
-
     const product = await productService.getProductById(productId, req.userRole)
     
     if (!product) {
       return res.status(404).json({
-        success: false,
+        status: 'error',
         error: {
-          message: 'Product not found or not approved'
+          message: 'Product not found',
+          code: 'PRODUCT_NOT_FOUND'
         }
       })
     }
 
     res.json({
-      success: true,
-      data: product
+      data: product,
+      status: 'success'
     })
   } catch (error) {
     next(error)

@@ -11,6 +11,28 @@ const schemas = {
         sortOrder: Joi.string().valid('asc', 'desc'),
         page: Joi.number().integer().min(1),
         limit: Joi.number().integer().min(1).max(100)
+    }).unknown(true),
+    
+    categoryQuery: Joi.object({
+        search: Joi.string(),
+        sortBy: Joi.string().valid('name', 'created'),
+        sortOrder: Joi.string().valid('asc', 'desc')
+    }).unknown(true),
+    
+    categoryProductsQuery: Joi.object({
+        limit: Joi.number().integer().min(1).max(100).default(5)
+    }).unknown(true),
+    
+    categoryProductSearchQuery: Joi.object({
+        q: Joi.string().min(1).required(),
+        limit: Joi.number().integer().min(1).max(100)
+    }).unknown(true),
+    
+    productSearchQuery: Joi.object({
+        q: Joi.string().min(1).required(),
+        limit: Joi.number().integer().min(1).max(100),
+        sortBy: Joi.string().valid('price', 'name', 'created'),
+        sortOrder: Joi.string().valid('asc', 'desc')
     }).unknown(true)
 }
 
