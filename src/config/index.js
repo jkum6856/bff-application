@@ -10,6 +10,10 @@ const config = {
         productService: {
             url: process.env.PRODUCT_SERVICE_URL || 'http://localhost:8081',
             timeout: parseInt(process.env.REQUEST_TIMEOUT) || 5000
+        },
+        cartService: {
+            url: process.env.CART_SERVICE_URL || 'http://localhost:8082',
+            timeout: parseInt(process.env.REQUEST_TIMEOUT) || 5000
         }
     },
     auth: {

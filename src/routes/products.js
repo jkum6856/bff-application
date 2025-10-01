@@ -12,7 +12,7 @@ const router = express.Router()
 router.get('/', optionalAuth, validateQuery(schemas.productQuery), async (req, res, next) => {
   try {
     const products = await productService.getProducts(req.query, req.userRole)
-    
+    console.log('Products fetched:', products.length)
     res.json({
       data: products,
       status: 'success'

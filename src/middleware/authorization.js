@@ -9,7 +9,7 @@ const requirePermission = (resource, action, checkOwnership = false) => {
 const requireOwnership = (resource) => {
     return async (req, res, next) => {
         try {
-            const { user } = req
+            const { user } = req // Extracted from the token by authenticate middleware
 
             if (!user) {
                 return res.status(401).json({
@@ -18,9 +18,10 @@ const requireOwnership = (resource) => {
                 })
             }
 
-            // For ownership checks, always use the authenticated user's ID
+            
             const resourceOwnerId = authorizationService.extractResourceOwnerId(req, resource)
 
+            // For ownership checks between url parameter id and id in the token
             if (resourceOwnerId && resourceOwnerId !== user.id) {
                 return res.status(403).json({
                     success: false,

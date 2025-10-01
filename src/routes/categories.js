@@ -1,7 +1,7 @@
 const express = require('express')
 const categoryService = require('../services/categoryService')
 const productService = require('../services/productService')
-const { validateQuery, schemas } = require('../middleware/validation')
+const { validate, validateQuery, schemas } = require('../middleware/validation')
 const { optionalAuth } = require('../middleware/auth')
 
 const router = express.Router()
@@ -10,9 +10,9 @@ const router = express.Router()
  * GET /categories
  * Get all categories with role-based filtering
  */
-router.get('/', optionalAuth, validateQuery(schemas.categoryQuery), async (req, res, next) => {
+router.get('/', optionalAuth, async (req, res, next) => {
   try {
-    const categories = await categoryService.getCategories(req.query, req.userRole)
+    const categories = await categoryService.getCategories()
     
     res.json({
       data: categories,
@@ -64,21 +64,11 @@ router.get('/:categoryId/products', optionalAuth, validateQuery(schemas.category
  * GET /categories/:categoryId/products/search
  * Search products within a specific category
  */
-router.get('/:categoryId/products/search', optionalAuth, validateQuery(schemas.categoryProductSearchQuery), async (req, res, next) => {
+router.get('/:categoryId/products/search', optionalAuth, validate(schemas.categoryParams, 'params'), validateQuery(schemas.categoryProductSearchQuery), async (req, res, next) => {
   try {
     const categoryId = req.params.categoryId
     const searchQuery = req.query.q
-    const limit = req.query.limit ? parseInt(req.query.limit) : null
-    
-    if (!searchQuery) {
-      return res.status(400).json({
-        status: 'error',
-        error: {
-          message: 'Search query parameter "q" is required',
-          code: 'MISSING_SEARCH_QUERY'
-        }
-      })
-    }
+    const limit = req.query.limit 
     
     const result = await productService.searchProductsByCategory(categoryId, searchQuery, req.userRole, limit)
     
@@ -105,10 +95,10 @@ router.get('/:categoryId/products/search', optionalAuth, validateQuery(schemas.c
  * GET /categories/:id
  * Get a single category by ID with role-based filtering
  */
-router.get('/:id', optionalAuth, async (req, res, next) => {
+router.get('/:categoryId', optionalAuth, validate(schemas.categoryParams, 'params'), async (req, res, next) => {
   try {
-    const categoryId = req.params.id
-    
+    const categoryId = req.params.categoryId
+
     const category = await categoryService.getCategoryById(categoryId, req.userRole)
     
     if (!category) {

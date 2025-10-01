@@ -3,7 +3,7 @@ const errorHandler = (err, req, res, next) => {
 
     // Default error
     let error = {
-        statusCode: errorHandler.statusCode || 500,
+        statusCode: err.statusCode || 500,
         message: err.message || 'Internal server error'
     }
 

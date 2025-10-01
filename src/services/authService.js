@@ -16,7 +16,7 @@ const MOCK_USERS = [
     {
         id: '1',
         email: 'jaliya.r.kumarasiri@gmail.com',
-        password: 'password123',
+        password: '$2a$10$dummy.hash.for.password123', // password123
         role: USER_ROLES.CUSTOMER,
         firstName: 'Jaliya',
         lastName: 'Kumaraasiri',
@@ -68,7 +68,12 @@ const MOCK_USERS = [
             throw new Error('Invalid credentials')
         }
 
-        const isValidPassword = await bcrypt.compare(password, user.password)
+        // For mock authentication, use simple password comparison
+        // In production with real hashed passwords, use bcrypt.compare
+        const isValidPassword = user.password === '$2a$10$dummy.hash.for.password123' 
+            ? password === 'password123'  // All mock users use this password
+            : password === user.password  // Direct comparison for non-hashed passwords
+            
         if (!isValidPassword) {
             throw new Error("Invalid credentials");                                            
         }
@@ -93,13 +98,13 @@ const MOCK_USERS = [
         if (USE_MOCK_AUTH) {
             const user = MOCK_USERS.find(u => u.id === decoded.userId)
 
-            if (!user || !user.isActive) {
+            if (!user) {
                 throw new Error("Invalid token")
             }
 
             return {
-                user: this.sanitizeUser(user),
-                decoded
+                user: this.sanitizeUser(user), // Sanitize: remove password from the user(From mock users)
+                decoded // The whole payload
             }
         } else {
             return {
@@ -119,7 +124,7 @@ const MOCK_USERS = [
             firstName: user.firstName,
             lastName: user.lastName,
             iat: Math.floor(Date.now() / 1000),
-            exp: Math.floor(Date.now() / 1000) + (24 * 60 * 60)
+            exp: Math.floor(Date.now() / 1000) + (24 * 60 * 60) // After 24h
         }
 
         return jwt.sign(payload, this.jwtSecret)

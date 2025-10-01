@@ -12,7 +12,7 @@ const indexRoutes = require('./routes/index')
 const productRoutes = require('./routes/products')
 const categoryRoutes = require('./routes/categories')
 const authRoutes = require('./routes/auth')
-// const cartRoutes = require('./routes/cart')
+const cartRoutes = require('./routes/cart')
 
 const app = express()
 
@@ -57,7 +57,7 @@ app.use('/api', indexRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api/products', productRoutes)
 app.use('/api/categories', categoryRoutes)
-// app.use('/api/cart', cartRoutes)
+app.use('/api/cart', cartRoutes)
 
 // 404 handler
 app.use(notFound)

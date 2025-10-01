@@ -2,6 +2,7 @@ const { AuthService, USER_ROLES} = require('../services/authService')
 
 // Authenticate JWT token
 const authenticate = async (req, res, next) => {
+    console.log('Authenticating request.......................................')
     try {
         const authHeader = req.headers.authorization
 
@@ -18,10 +19,11 @@ const authenticate = async (req, res, next) => {
         // See foor optimizations
         const token = authHeader.substring(7) // Remove 'bearer ' part
 
-        const { user } = await AuthService.verifyToken(token)
+        const { user, decoded } = await AuthService.verifyToken(token)
 
-        req.user = user
-        req.userRole = user.role
+        req.user = decoded  // Use decoded JWT payload which has userId
+        req.userRole = decoded.role
+        console.log('Authenticated user:', decoded.userId, 'Role:', decoded.role)
 
         next()
 
@@ -38,7 +40,7 @@ const authenticate = async (req, res, next) => {
 
 // Check if the user has required role
 
-const requireRole = (roles) => {
+const hasRole = (roles) => {
     const allowedRoles = Array.isArray(roles) ? roles : [roles]
 
     return (req, res, next) => {
@@ -73,9 +75,10 @@ const optionalAuth = async (req, res, next) => { // Investigate more
     
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.substring(7)
-      const { user } = await AuthService.verifyToken(token)
-      req.user = user
-      req.userRole = user.role
+      const { user, decoded } = await AuthService.verifyToken(token)
+      req.user = decoded  // Use decoded JWT payload which has userId
+      req.userRole = decoded.role
+      req.userId = decoded.userId
     }
     
     next()
@@ -86,23 +89,23 @@ const optionalAuth = async (req, res, next) => { // Investigate more
 }
 
 // Customers only access middleware
-const requireCustomer = requireRole(USER_ROLES.CUSTOMER)
+const isCustomer = hasRole(USER_ROLES.CUSTOMER)
 
 // Supplier only access middleware
-const requireSupplier = requireRole(USER_ROLES.SUPPLIER)
+const isSupplier = hasRole(USER_ROLES.SUPPLIER)
 
 // Steward only access middleware
-const requireSteward = requireRole(USER_ROLES.STEWARD)
+const isSteward = hasRole(USER_ROLES.STEWARD)
 
 // Both suppliers and stewards
-const requireSupplierOrSteward = requireRole([USER_ROLES.SUPPLIER, USER_ROLES.STEWARD])
+const isSupplierOrSteward = hasRole([USER_ROLES.SUPPLIER, USER_ROLES.STEWARD])
 
 module.exports = {
   authenticate,
-  requireRole,
-  requireCustomer,
-  requireSupplier,
-  requireSteward,
-  requireSupplierOrSteward,
+  hasRole,
+  isCustomer,
+  isSupplier,
+  isSteward,
+  isSupplierOrSteward,
   optionalAuth
 }
