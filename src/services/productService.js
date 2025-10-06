@@ -4,34 +4,30 @@ const { USER_ROLES } = require('./authService')
 class ProductService {
   /**
    * Get all products with transformation for BFF
-   * - Filter based on user role
+   * - Filter based on user role and user identity
    * - Transform data based on user role
    */
-  async getProducts(filters = {}, userRole = null) {
+  async getProducts(filters = {}, userRole = null, userId = null) {
+    console.log('Getting products with filters:', filters, 'userRole:', userRole, 'userId:', userId)
     try {
-      console.log('🔄 ProductService: Getting products with filters:', filters, 'userRole:', userRole)
       const response = await httpService.getProducts(filters)
       
       // Handle different response formats
       let products = []
       if (response.products) {
         products = response.products
-        console.log('📦 ProductService: Found products array in response, count:', products.length)
       } else if (Array.isArray(response)) {
         products = response
-        console.log('📦 ProductService: Response is array, count:', products.length)
       } else {
         products = []
-        console.log('⚠️ ProductService: No products found in response')
       }
 
-      console.log('🔄 ProductService: Raw products before filtering:', JSON.stringify(products.slice(0, 2), null, 2))
+      console.log(`products fetched: ${products}`)
+
 
       // Apply role-based filtering and transformation
-      const filtered = this.applyRoleBasedFiltering(products, userRole)
-      console.log('✅ ProductService: Filtered products count:', filtered.length)
-      console.log('🔄 ProductService: Sample filtered product:', JSON.stringify(filtered[0], null, 2))
-      
+      const filtered = this.applyRoleBasedFiltering(products, userRole, userId)
+  
       return filtered
     } catch (error) {
       console.error('❌ ProductService: Error fetching products:', error.message)
@@ -42,7 +38,7 @@ class ProductService {
   /**
    * Get a single product by ID
    */
-  async getProductById(id, userRole = null) {
+  async getProductById(id, userRole = null, userId = null) {
     try {
       const product = await httpService.getProductById(id)
       
@@ -51,7 +47,7 @@ class ProductService {
       }
 
       // Apply role-based filtering
-      const filteredProducts = this.applyRoleBasedFiltering([product], userRole)
+      const filteredProducts = this.applyRoleBasedFiltering([product], userRole, userId)
       return filteredProducts.length > 0 ? filteredProducts[0] : null
     } catch (error) {
       console.error(`Error fetching product ${id}:`, error.message)
@@ -62,7 +58,7 @@ class ProductService {
   /**
    * Get products by category with optional limit
    */
-  async getProductsByCategory(categoryId, userRole = null, limit = null) {
+  async getProductsByCategory(categoryId, userRole = null, limit = null, userId = null) {
     try {
       const filters = { categoryId }
       if (limit) {
@@ -76,7 +72,7 @@ class ProductService {
       let totalCount = Array.isArray(response) ? response.length : response.totalCount || products.length
       
       // Apply role-based filtering
-      const filteredProducts = this.applyRoleBasedFiltering(products, userRole)
+      const filteredProducts = this.applyRoleBasedFiltering(products, userRole, userId)
       
       return {
         products: filteredProducts,
@@ -91,7 +87,7 @@ class ProductService {
   /**
    * Search products by category with optional limit
    */
-  async searchProductsByCategory(categoryId, searchQuery, userRole = null, limit = null) {
+  async searchProductsByCategory(categoryId, searchQuery, userRole = null, limit = null, userId = null) {
     try {
       console.log(`🔄 ProductService: Searching products in category ${categoryId} with query: "${searchQuery}"`)
       
@@ -127,7 +123,7 @@ class ProductService {
       console.log('🔄 ProductService: Raw search results before filtering:', JSON.stringify(products.slice(0, 2), null, 2))
       
       // Apply role-based filtering
-      const filteredProducts = this.applyRoleBasedFiltering(products, userRole)
+      const filteredProducts = this.applyRoleBasedFiltering(products, userRole, userId)
       console.log(`✅ ProductService: Filtered search results count: ${filteredProducts.length}`)
       
       return {
@@ -145,9 +141,10 @@ class ProductService {
    * @param {string} searchQuery - Query to search for
    * @param {Object} filters - Additional filters (limit, etc.)
    * @param {string} userRole - Role of the requesting user
+   * @param {string} userId - User ID for filtering supplier products
    * @returns {Promise<Object>} Search results
    */
-  async searchProducts(searchQuery, filters = {}, userRole) {
+  async searchProducts(searchQuery, filters = {}, userRole, userId = null) {
     try {
       console.log(`[ProductService] Searching all products with query: "${searchQuery}"`);
       console.log(`[ProductService] Filters:`, filters);
@@ -170,7 +167,7 @@ class ProductService {
       console.log(`[ProductService] Backend returned ${allProducts.length} products`);
 
       // Apply role-based filtering
-      const filteredProducts = this.applyRoleBasedFiltering(allProducts, userRole);
+      const filteredProducts = this.applyRoleBasedFiltering(allProducts, userRole, userId);
       console.log(`[ProductService] After role filtering: ${filteredProducts.length} products`);
 
       // Apply limit if specified
@@ -203,13 +200,14 @@ class ProductService {
   /**
    * Apply role-based filtering and transformation
    */
-  applyRoleBasedFiltering(products, userRole) {
+  applyRoleBasedFiltering(products, userRole, userId = null) {
+    console.log(`Filtering........... ${userRole}`)
     switch (userRole) {
       case USER_ROLES.CUSTOMER:
         return this.filterForCustomer(products)
       
       case USER_ROLES.SUPPLIER:
-        return this.filterForSupplier(products)
+        return this.filterForSupplier(products, userId)
       
       case USER_ROLES.STEWARD:
         return this.filterForSteward(products)
@@ -236,6 +234,7 @@ class ProductService {
         price: product.price,
         imageUrl: product.imageUrl,
         categoryId: product.categoryId.toString(), // Ensure string ID
+        status: product.status, // Include status field for frontend
         category: product.category ? {
           id: product.category.id.toString(),
           name: product.category.name,
@@ -252,26 +251,45 @@ class ProductService {
 
   /**
    * Filter products for SUPPLIER role
-   * - Only their own products (would need supplierId in real app)
+   * - Only their own products (filter by producer_info matching userId)
+   * - Show ALL products regardless of status (APPROVED, PENDING, REJECTED)
    * - Show actual stock count
    * - Show status and more details
    */
-  filterForSupplier(products) {
-    // In real implementation, filter by supplierId
-    return products.map(product => ({
-      id: product.id.toString(),
-      name: product.name,
-      categoryId: product.categoryId.toString(),
-      price: product.price,
-      stockCount: product.stockCount,
-      status: product.status,
-      description: product.description,
-      imageUrl: product.imageUrl,
-      brandName: product.brandName,
-      supplierInfo: product.supplierInfo,
-      createdAt: product.createdAt,
-      category: product.category
-    }))
+  filterForSupplier(products, userId) {
+    console.log('Filtering supplier products for userId:', userId)
+    
+    if (!userId) {
+      console.log('No userId provided for supplier filtering, returning empty array')
+      return []
+    }
+
+    return products
+      .filter(product => {
+        // Handle type mismatch between string and number
+        const supplierId =  product.supplierId
+        const userIdStr = String(userId)
+        const supplierIdStr = String(supplierId)
+        
+        console.log(`Comparing userId "${userIdStr}" with producer_info "${supplierIdStr}" for product ${product.id}`)
+        
+        return supplierIdStr === userIdStr
+      })
+      .map(product => ({
+        id: product.id.toString(),
+        name: product.name,
+        categoryId: product.categoryId.toString(),
+        price: product.price,
+        stockCount: product.stockQuantity,
+        status: product.status,
+        description: product.description,
+        imageUrl: product.imageUrl,
+        brandName: product.brandName,
+        supplierId: product.supplierId,
+        createdAt: product.createdAt,
+        category: product.category,
+        comment: product.comment // Include original field for reference
+      }))
   }
 
   /**
@@ -297,6 +315,69 @@ class ProductService {
     // Define threshold for low/high stock
     const LOW_STOCK_THRESHOLD = 10
     return stockCount <= LOW_STOCK_THRESHOLD ? 'low' : 'high'
+  }
+
+  /**
+   * Create a new product (SUPPLIER only)
+   * @param {Object} productData - Product data
+   * @returns {Promise<Object>} Created product
+   */
+  async createProduct(productData) {
+    try {
+      console.log('🔄 ProductService: Creating product:', productData)
+      const product = await httpService.createProduct(productData)
+      console.log('✅ ProductService: Product created successfully:', product.id)
+      return product
+    } catch (error) {
+      console.error('❌ ProductService: Error creating product:', error.message)
+      throw error
+    }
+  }
+
+  /**
+   * Update an existing product (SUPPLIER for own products, STEWARD for all)
+   * @param {string} productId - Product ID
+   * @param {Object} updateData - Data to update
+   * @returns {Promise<Object>} Updated product
+   */
+  async updateProduct(productId, updateData) {
+    try {
+      console.log('🔄 ProductService: Updating product:', productId, updateData)
+      const product = await httpService.updateProduct(productId, updateData)
+      console.log('✅ ProductService: Product updated successfully:', productId)
+      return product
+    } catch (error) {
+      console.error('❌ ProductService: Error updating product:', error.message)
+      throw error
+    }
+  }
+
+  async updateProductStatus(productId, updateStatusData) {
+    try {
+      console.log('🔄 ProductService: Updating product status:', productId, updateStatusData)
+      const product = await httpService.updateProductStatus(productId, updateStatusData)
+      return product
+    }
+    catch (error) {
+      console.error('❌ ProductService: Error updating product status:', error.message)
+      throw error
+    }
+  }
+
+  /**
+   * Delete a product (SUPPLIER for own products, STEWARD for all)
+   * @param {string} productId - Product ID
+   * @returns {Promise<void>}
+   */
+  async deleteProduct(productId) {
+    try {
+      console.log('🔄 ProductService: Deleting product:', productId)
+      await httpService.deleteProduct(productId)
+      console.log('✅ ProductService: Product deleted successfully:', productId)
+    } catch (error) {
+      console.error('❌ ProductService: Error deleting product:', error.message)
+      throw error
+    }
   }
 }
 

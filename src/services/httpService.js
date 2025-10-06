@@ -263,6 +263,48 @@ class HttpService {
       throw error
     }
   }
+
+  // Product Management Methods
+  async createProduct(productData) {
+    try {
+      const response = await this.productServiceClient.post('/api/v1/products', productData)
+      return response.data
+    } catch (error) {
+      console.error('Error creating product:', error.message)
+      throw error
+    }
+  }
+
+  async updateProduct(productId, updateData) {
+    try {
+      const response = await this.productServiceClient.put(`/api/v1/products/${productId}`, updateData)
+      return response.data
+    } catch (error) {
+      console.error('Error updating product:', error.message)
+      throw error
+    }
+  }
+
+  async updateProductStatus(productId, updateStatusData) {
+    try {
+      const response = await this.productServiceClient.patch(`/api/v1/products/${productId}`, updateStatusData)
+      return response.data
+    }
+    catch (error) {
+      console.error('Error updating product status:', error.message)
+      throw error
+    }
+  }
+
+  async deleteProduct(productId) {
+    try {
+      await this.productServiceClient.delete(`/api/v1/products/${productId}`)
+      return { success: true }
+    } catch (error) {
+      console.error('Error deleting product:', error.message)
+      throw error
+    }
+  }
 }
 
 module.exports = new HttpService()

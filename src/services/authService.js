@@ -42,7 +42,17 @@ const MOCK_USERS = [
     lastName: 'Steward',
     permissions: ['manage_products', 'manage_users', 'view_analytics'],
     isActive: true
-  }
+  },
+  {
+    id: '4',
+    email: 'supplier2@example.com',
+    password: '$2a$10$dummy.hash.for.password123', // password123
+    role: USER_ROLES.SUPPLIER,
+    firstName: 'Jane2',
+    lastName: 'Supplier',
+    companyName: 'Supplier Co. 2',
+    isActive: true
+  },
 ]
 
   

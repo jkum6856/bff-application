@@ -53,6 +53,40 @@ const schemas = {
     
     cartItemParams: Joi.object({
         productId: Joi.string().required()
+    }),
+    
+    // Product management schemas
+    createProduct: Joi.object({
+        name: Joi.string().min(1).max(255).required(),
+        description: Joi.string().max(1000).required(),
+        price: Joi.number().min(0).required(),
+        categoryId: Joi.number().integer().min(1).required(), 
+        stockQuantity: Joi.number().integer().min(0).required(), // Backend named as stockCount
+        imageUrl: Joi.string().uri().optional(),
+        status: Joi.string().valid('APPROVED', 'PENDING', 'REJECTED').default('PENDING'),
+        brandName: Joi.string().max(100).optional(),
+        supplierId: Joi.string().required()
+    }),
+    
+    updateProduct: Joi.object({
+        name: Joi.string().min(1).max(255).optional(),
+        description: Joi.string().max(1000).optional(),
+        price: Joi.number().min(0).optional(),
+        categoryId: Joi.number().integer().min(1).optional(),
+        stockQuantity: Joi.number().integer().min(0).optional(),
+        imageUrl: Joi.string().uri().optional(),
+        brandName: Joi.string().max(100).optional(),
+        status: Joi.string().valid('APPROVED', 'PENDING', 'REJECTED').optional(),
+        comment: Joi.string().max(500).optional()
+    }),
+    
+    productParams: Joi.object({
+        id: Joi.string().required()
+    }),
+
+    approvalparam: Joi.object({
+        status: Joi.string().valid('APPROVED', 'REJECTED').required(),
+        comment: Joi.string().max(500).optional()
     })
 }
 

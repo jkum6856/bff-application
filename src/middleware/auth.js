@@ -73,10 +73,11 @@ const optionalAuth = async (req, res, next) => { // Investigate more
   try {
     const authHeader = req.headers.authorization
     
-    if (authHeader && authHeader.startsWith('Bearer ')) {
+    if (authHeader && authHeader.startsWith('bearer ')) {
       const token = authHeader.substring(7)
       const { user, decoded } = await AuthService.verifyToken(token)
       req.user = decoded  // Use decoded JWT payload which has userId
+      console.log('Optional auth........................ - authenticated user:', decoded.userId, 'Role:', decoded.role)
       req.userRole = decoded.role
       req.userId = decoded.userId
     }
