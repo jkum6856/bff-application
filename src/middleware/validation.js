@@ -87,7 +87,69 @@ const schemas = {
     approvalparam: Joi.object({
         status: Joi.string().valid('APPROVED', 'REJECTED').required(),
         comment: Joi.string().max(500).optional()
-    })
+    }),
+
+    // Order validation schemas
+    createOrder: Joi.object({
+        shippingAddress: Joi.object({
+            street: Joi.string().min(1).max(255).optional(),
+            city: Joi.string().min(1).max(100).optional(),
+            state: Joi.string().min(1).max(100).optional(),
+            zipCode: Joi.string().min(1).max(20).optional(),
+            country: Joi.string().min(1).max(100).optional()
+        }).optional(),
+        notes: Joi.string().max(500).optional()
+    }),
+    
+    orderParams: Joi.object({
+        orderId: Joi.string().required()
+    }),
+    
+    orderQuery: Joi.object({
+        page: Joi.number().integer().min(0),
+        size: Joi.number().integer().min(1).max(100),
+        sortBy: Joi.string().valid('createdAt', 'total', 'status'),
+        sortOrder: Joi.string().valid('asc', 'desc')
+    }).unknown(true),
+
+    // User validation schemas
+    createUser: Joi.object({
+        username: Joi.string().min(1).max(100).required(),
+        email: Joi.string().email().required(),
+        role: Joi.string().valid('ADMIN', 'CUSTOMER', 'SUPPLIER').optional(),
+        street: Joi.string().max(255).optional(),
+        city: Joi.string().max(100).optional(),
+        state: Joi.string().max(100).optional(),
+        zipCode: Joi.string().max(20).optional(),
+        country: Joi.string().max(100).optional()
+    }),
+    
+    updateUser: Joi.object({
+        username: Joi.string().min(1).max(100).optional(),
+        email: Joi.string().email().optional(),
+        role: Joi.string().valid('ADMIN', 'CUSTOMER', 'SUPPLIER').optional(),
+        street: Joi.string().max(255).optional(),
+        city: Joi.string().max(100).optional(),
+        state: Joi.string().max(100).optional(),
+        zipCode: Joi.string().max(20).optional(),
+        country: Joi.string().max(100).optional()
+    }),
+    
+    userParams: Joi.object({
+        userId: Joi.string().required()
+    }),
+    
+    userEmailParams: Joi.object({
+        email: Joi.string().email().required()
+    }),
+    
+    userQuery: Joi.object({
+        page: Joi.number().integer().min(0),
+        size: Joi.number().integer().min(1).max(100),
+        sortBy: Joi.string().valid('username', 'email', 'createdAt', 'role'),
+        sortOrder: Joi.string().valid('asc', 'desc'),
+        role: Joi.string().valid('ADMIN', 'CUSTOMER', 'SUPPLIER').optional()
+    }).unknown(true)
 }
 
 // Validation middleware factory for query parameters

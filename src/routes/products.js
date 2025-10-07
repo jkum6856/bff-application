@@ -13,12 +13,42 @@ router.get('/', optionalAuth, validateQuery(schemas.productQuery), async (req, r
   try {
     console.log('Product query parameters...........................................:', req.query)
     console.log('User role:', req.userRole  || 'Guest')
-    const products = await productService.getProducts(req.query, req.userRole, req.user.userId)
-    console.log('Products fetched:', products)
+    const result = await productService.getProducts(req.query, req.userRole, req.userId)
+    console.log('Products fetched:', result)
+    
+    // Just return the raw result from service - no additional processing
     res.json({
-      data: products,
+      data: result,
       status: 'success'
     })
+    
+    // COMMENTED OUT - Additional pageable structure handling
+    // // Check if result is pageable (has content property) or just an array
+    // if (result && typeof result === 'object' && result.content && Array.isArray(result.content)) {
+    //   // Pageable result - preserve pagination metadata
+    //   res.json({
+    //     data: {
+    //       content: result.content,
+    //       pageable: result.pageable,
+    //       totalPages: result.totalPages,
+    //       totalElements: result.totalElements,
+    //       size: result.size,
+    //       number: result.number,  
+    //       first: result.first,
+    //       last: result.last,
+    //       empty: result.empty,
+    //       numberOfElements: result.numberOfElements,
+    //       sort: result.sort
+    //     },
+    //     status: 'success'
+    //   })
+    // } else {
+    //   // Non-pageable result (array) - backwards compatibility
+    //   res.json({
+    //     data: result,
+    //     status: 'success'
+    //   })
+    // }
   } catch (error) {
     next(error)
   }

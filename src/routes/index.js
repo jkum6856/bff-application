@@ -27,6 +27,10 @@ router.get('/info', (req, res) => {
       endpoints: {
         products: '/api/products',
         categories: '/api/categories',
+        cart: '/api/cart',
+        orders: '/api/orders',
+        users: '/api/users',
+        auth: '/api/auth',
         health: '/api/health',
         info: '/api/info'
       }

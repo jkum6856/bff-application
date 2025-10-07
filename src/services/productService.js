@@ -12,23 +12,47 @@ class ProductService {
     try {
       const response = await httpService.getProducts(filters)
       
-      // Handle different response formats
-      let products = []
-      if (response.products) {
-        products = response.products
-      } else if (Array.isArray(response)) {
-        products = response
-      } else {
-        products = []
-      }
-
-      console.log(`products fetched: ${products}`)
-
-
-      // Apply role-based filtering and transformation
-      const filtered = this.applyRoleBasedFiltering(products, userRole, userId)
-  
-      return filtered
+      console.log(`products fetched: ${response}`)
+      
+      // Just return the raw response from backend - no transformations
+      return response
+      
+      // COMMENTED OUT - Apply role-based filtering and transformations
+      // // Check if response is pageable (Spring Boot Page format)
+      // if (response && typeof response === 'object' && response.content && Array.isArray(response.content)) {
+      //   // Apply role-based filtering and transformation to content only
+      //   const filteredContent = this.applyRoleBasedFiltering(response.content, userRole, userId)
+      //   
+      //   // Return pageable structure with filtered content
+      //   return {
+      //     content: filteredContent,
+      //     pageable: response.pageable,
+      //     totalPages: response.totalPages,
+      //     totalElements: response.totalElements,
+      //     size: response.size,
+      //     number: response.number,
+      //     first: response.first,
+      //     last: response.last,
+      //     empty: response.empty,
+      //     numberOfElements: filteredContent.length, // Update to reflect filtered count
+      //     sort: response.sort
+      //   }
+      // } else {
+      //   // Handle legacy array format
+      //   let products = []
+      //   if (response.products) {
+      //     products = response.products
+      //   } else if (Array.isArray(response)) {
+      //     products = response
+      //   } else {
+      //     products = []
+      //   }
+      // 
+      //   // Apply role-based filtering and transformation
+      //   const filtered = this.applyRoleBasedFiltering(products, userRole, userId)
+      // 
+      //   return filtered
+      // }
     } catch (error) {
       console.error('❌ ProductService: Error fetching products:', error.message)
       throw error
@@ -241,7 +265,7 @@ class ProductService {
           description: product.category.description,
           imageUrl: product.category.imageUrl
         } : undefined,
-        inStock: product.stockCount > 0,
+        inStock: product.stockQuantity > 0,
         brandName: product.brandName,
         supplierInfo: product.supplierInfo ? {
           name: product.supplierInfo.name
@@ -302,7 +326,7 @@ class ProductService {
       ...product,
       id: product.id.toString(),
       categoryId: product.categoryId.toString(),
-      inStock: product.stockCount > 0 // Also provide frontend-compatible boolean
+      inStock: product.stockQuantity > 0 // Also provide frontend-compatible boolean
     }))
   }
 

@@ -14,6 +14,14 @@ const config = {
         cartService: {
             url: process.env.CART_SERVICE_URL || 'http://localhost:8082',
             timeout: parseInt(process.env.REQUEST_TIMEOUT) || 5000
+        },
+        orderService: {
+            url: process.env.ORDER_SERVICE_URL || 'http://localhost:8083',
+            timeout: parseInt(process.env.REQUEST_TIMEOUT) || 5000
+        },
+        userService: {
+            url: process.env.USER_SERVICE_URL || 'http://localhost:8084',
+            timeout: parseInt(process.env.REQUEST_TIMEOUT) || 5000
         }
     },
     auth: {

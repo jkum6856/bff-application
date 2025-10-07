@@ -21,6 +21,24 @@ class HttpService {
       }
     })
 
+    // Create axios instance for order microservice
+    this.orderServiceClient = axios.create({
+      baseURL: config.microservices.orderService.url,
+      timeout: config.microservices.orderService.timeout,
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    })
+
+    // Create axios instance for user microservice
+    this.userServiceClient = axios.create({
+      baseURL: config.microservices.userService.url,
+      timeout: config.microservices.userService.timeout,
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    })
+
     // Add request/response interceptors for logging
     this.setupInterceptors()
   }
@@ -59,6 +77,14 @@ class HttpService {
     // Apply interceptors to cart service client
     this.cartServiceClient.interceptors.request.use(requestInterceptor)
     this.cartServiceClient.interceptors.response.use(responseInterceptor, errorInterceptor)
+
+    // Apply interceptors to order service client
+    this.orderServiceClient.interceptors.request.use(requestInterceptor)
+    this.orderServiceClient.interceptors.response.use(responseInterceptor, errorInterceptor)
+
+    // Apply interceptors to user service client
+    this.userServiceClient.interceptors.request.use(requestInterceptor)
+    this.userServiceClient.interceptors.response.use(responseInterceptor, errorInterceptor)
   }
 
   async get(client, endpoint, params = {}) {
@@ -302,6 +328,108 @@ class HttpService {
       return { success: true }
     } catch (error) {
       console.error('Error deleting product:', error.message)
+      throw error
+    }
+  }
+
+  // Order service methods
+  async createOrder(orderData) {
+    try {
+      const response = await this.orderServiceClient.post('/api/v1/orders', orderData)
+      return response.data
+    } catch (error) {
+      console.error('Error creating order:', error.message)
+      throw error
+    }
+  }
+
+  async getOrderById(orderId) {
+    try {
+      const response = await this.orderServiceClient.get(`/api/v1/orders/${orderId}`)
+      return response.data
+    } catch (error) {
+      console.error('Error getting order:', error.message)
+      throw error
+    }
+  }
+
+  async getUserOrders(userId, params = {}) {
+    try {
+      const response = await this.get(this.orderServiceClient, `/api/v1/orders/user/${userId}`, params)
+      return response
+    } catch (error) {
+      console.error('Error getting user orders:', error.message)
+      throw error
+    }
+  }
+
+  async updateProductStock(productId, quantity) {
+    try {
+      const response = await this.productServiceClient.patch(`/api/v1/products/${productId}/stock`, { quantity })
+      return response.data
+    } catch (error) {
+      console.error('Error updating product stock:', error.message)
+      throw error
+    }
+  }
+
+  // User service methods
+  async createUser(userData) {
+    try {
+      const response = await this.userServiceClient.post('/api/v1/users', userData)
+      return response.data
+    } catch (error) {
+      console.error('Error creating user:', error.message)
+      throw error
+    }
+  }
+
+  async getUserById(userId) {
+    try {
+      const response = await this.userServiceClient.get(`/api/v1/users/${userId}`)
+      return response.data
+    } catch (error) {
+      console.error('Error getting user:', error.message)
+      throw error
+    }
+  }
+
+  async getUserByEmail(email) {
+    try {
+      const response = await this.userServiceClient.get(`/api/v1/users/email/${email}`)
+      return response.data
+    } catch (error) {
+      console.error('Error getting user by email:', error.message)
+      throw error
+    }
+  }
+
+  async updateUser(userId, updateData) {
+    try {
+      const response = await this.userServiceClient.put(`/api/v1/users/${userId}`, updateData)
+      return response.data
+    } catch (error) {
+      console.error('Error updating user:', error.message)
+      throw error
+    }
+  }
+
+  async deleteUser(userId) {
+    try {
+      await this.userServiceClient.delete(`/api/v1/users/${userId}`)
+      return { success: true }
+    } catch (error) {
+      console.error('Error deleting user:', error.message)
+      throw error
+    }
+  }
+
+  async getAllUsers(params = {}) {
+    try {
+      const response = await this.get(this.userServiceClient, '/api/v1/users', params)
+      return response
+    } catch (error) {
+      console.error('Error getting all users:', error.message)
       throw error
     }
   }
